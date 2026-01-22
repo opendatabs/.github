@@ -2,6 +2,10 @@
 
 Architecture, processes, methods and code used to process Open Government Data (OGD) for Canton Basel-Stadt, Switzerland.
 
+Open Government Data (OGD) is managed by the [DCC Data Competence Center](https://www.bs.ch/daten/databs/dcc). Explore their work on [GitHub (DCC-BS)](https://github.com/DCC-BS).
+
+The DCC is part of the [Statistisches Amt Basel-Stadt](https://statistik.bs.ch), whose work you can also find on [GitHub (StataBS)](https://github.com/StataBS).
+
 ## Architecture Overview
 
 ### Infrastructure Components
@@ -12,11 +16,11 @@ The Open Data infrastructure of Basel-Stadt consists of the following platforms:
 - **Web Server** https://data-bs.ch
 - **Data Platform** https://data.bs.ch
 - **DMZ server**
-- **Data Platform for Big Data** https://datatools.bs.ch
+- **Data Platform for Big Data** https://datatools.bs.ch hosten on the DMZ Server
 
 ### ETL Process Flow
 
-Usually, data is published from data-producing governmental entities on internal network drives to the [DCC Data Competence Center of the Statistisches Amt Basel-Stadt](https://www.bs.ch/daten/databs/dcc). From there, jobs running on the data processing server read and _extract_, _transform_ and then _load_ ([ETL](https://en.wikipedia.org/wiki/Extract,_transform,_load)) the resulting dataset to the web server via (S)FTP. These datasets are then retrieved and published by the data platform so that they can be consumed by the public.
+Usually, data is published from data-producing governmental entities on internal network drives to [Open Data Basel-Stadt](https://data.bs.ch). From there, jobs running on the data processing server read and _extract_, _transform_ and then _load_ ([ETL](https://en.wikipedia.org/wiki/Extract,_transform,_load)) the resulting dataset to the web server via (S)FTP. These datasets are then retrieved and published by the data platform so that they can be consumed by the public.
 
 ## Technical Implementation
 
@@ -36,6 +40,7 @@ Usually, data is published from data-producing governmental entities on internal
 
 - Linux server that is primarily used to host data ready to be published onto the data portal
 - Hosts the [RUES Viz for real-time Rhein data](https://rues.data-bs.ch/onlinedaten/onlinedaten.html), see the [source code](https://github.com/opendatabs/data-bs.ch/tree/master/public_html/rues/onlinedaten)
+- Hosts the [Dashboard Verkehrszählungen](https://data-bs.ch/mobilitaet/verkehrszaehl_dashboard/), which has its own [repository](https://github.com/opendatabs/verkehrszaehl_dashboard)
 - All data on this server is public, including data that is being processed on this server before publication
 
 #### 3. Data Platform https://data.bs.ch
@@ -46,6 +51,21 @@ Usually, data is published from data-producing governmental entities on internal
 - All data on this server is public, including data that is being processed on this server before publication
 - Data is retrieved from the web server via FTP or HTTPS. Exceptions include:
   - Real-time data being pushed into the data platform via [Huwise Real Time API](https://userguide.huwise.com/en/articles/2045122), e.g. [Occupation status of parking lots](https://data.bs.ch/explore/dataset/100088)
+
+#### 4. DMZ Server
+
+- The DMZ ("Demilitarized Zone") server is a special part of the network that stands between the internal government network and the public internet. Its purpose is to securely connect and transfer data between internal systems and those accessible from outside.
+- In Open Data Basel-Stadt, this server acts as a protected gateway, allowing safe movement of data to and from public web services.
+- For example, the DMZ server hosts applications such as the [“Veranstaltungen im Raum St. Jakob” query tool](https://st-jakob-events.bs.ch/). The source code for this tool can be found [here](https://github.com/StataBS/st-jakob-events_abfragetool).
+- The DMZ server also runs services like [Datasette](https://datasette.io/), which is used to make larger datasets (Big Data) easily explorable.
+
+#### 5. Datasette
+
+- [Datasette](https://datasette.io/) is an open-source tool for exploring and publishing data.
+- In our setup, Datasette runs on the DMZ server at [https://datatools.bs.ch](https://datatools.bs.ch).
+- The steps to set up Datasette are documented [here](https://github.com/opendatabs/datasette-bs).
+- For any large dataset, the latest data is hosted both on Huwise and as a SQLite database file (created in the respective ETL job). Using Airflow, we automatically synchronize these database files from the Data Processing Server to the DMZ Server so Datasette can serve them.
+- For example, you can compare the [Police Speed Measure Monitoring dataset on Huwise](https://data.bs.ch/explore/dataset/100097/) with the same dataset visualized in Datasette at [https://datatools.bs.ch/Geschwindigkeitsmonitoring](https://datatools.bs.ch/Geschwindigkeitsmonitoring).
 
 ### Data Harvesting Mechanisms
 
